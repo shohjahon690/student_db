@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Gennis - Monitoring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #007bff; --danger: #ff4d4d; --success: #28a745; --bg: #f0f2f5; --white: #ffffff; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); padding: 20px; }
+        .container { max-width: 1400px; margin: auto; background: var(--white); padding: 30px; border-radius: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .form-group { display: flex; gap: 10px; margin-bottom: 20px; background: #f8f9fa; padding: 15px; border-radius: 12px; }
+        .form-group input, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        .btn-analyze { background: #6f42c1; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; }
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); }
+        .modal-content { background: white; margin: 10% auto; padding: 25px; border-radius: 15px; width: 400px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2 style="color: var(--primary);">O'quvchilar Monitoringi</h2>
+        <input type="date" value="{{ selected_date }}" onchange="location.href='/?date='+this.value" style="padding:8px; border-radius:8px; border:1px solid #ddd;">
+    </div>
+
+    <form method="POST" action="/add" class="form-group">
+        <input type="text" name="full_name" placeholder="F.I.SH" required>
+        <input type="text" name="level" placeholder="Daraja (HTML, JS...)" required style="width: 150px;">
+        <input type="text" name="speed" placeholder="Tezlik (%)" style="width: 100px;">
+        <input type="text" name="remaining_projects" placeholder="Proektlar">
+        <textarea name="comment" placeholder="Izoh" style="flex:2; height:40px;"></textarea>
+        <button type="submit" style="background:var(--primary); color:white; border:none; padding:0 20px; border-radius:8px; cursor:pointer;">Qo'shish</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr><th>F.I.SH</th><th>Daraja</th><th>Tezlik</th><th>Loyihalar</th><th>Dinamika (Analiz)</th><th>Amallar</th></tr>
+        </thead>
+        <tbody>
+            {% for s in students %}
+            <tr>
+                <td><b>{{ s.full_name }}</b></td>
+                <td><span style="background:#e7f3ff; padding:4px 8px; border-radius:6px; font-size:12px;">{{ s.level }}</span></td>
+                <td>{{ s.speed }}</td>
+                <td>{{ s.remaining_projects }}</td>
+                <td>
+                    {% if s.trend %}
+                        <span style="color: {% if 'Pasayish' in s.trend %}red{% else %}green{% endif %}; font-weight:700; font-size:13px;">{{ s.trend }}</span>
+                    {% else %}
+                        <span style="color:#ccc; font-size:12px;">Tahlil qilinmagan</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <a href="/analyze/{{ s.id }}" class="btn-analyze">🔍 Solishtirish</a>
+                        <a href="javascript:void(0)" onclick="openEditModal('{{ s.id }}','{{ s.full_name }}','{{ s.level }}','{{ s.speed }}','{{ s.remaining_projects }}',`{{ s.comment or '' }}`)" style="text-decoration:none;">⚙️</a>
+                        <a href="/delete/{{ s.id }}" style="text-decoration:none;">❌</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <h3>Tahrirlash</h3>
+        <form id="editForm" method="POST">
+            <input type="text" name="full_name" id="e_name" style="width:100%; margin-bottom:10px;">
+            <input type="text" name="level" id="e_level" style="width:100%; margin-bottom:10px;">
+            <input type="text" name="speed" id="e_speed" style="width:100%; margin-bottom:10px;">
+            <input type="text" name="remaining_projects" id="e_remains" style="width:100%; margin-bottom:10px;">
+            <textarea name="comment" id="e_comment" style="width:100%; height:80px; margin-bottom:10px;"></textarea>
+            <button type="submit" style="width:100%; background:var(--primary); color:white; padding:10px; border:none; border-radius:8px;">Saqlash</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openEditModal(id, n, l, s, r, c) {
+        document.getElementById('editForm').action = "/edit/" + id;
+        document.getElementById('e_name').value = n;
+        document.getElementById('e_level').value = l;
+        document.getElementById('e_speed').value = s;
+        document.getElementById('e_remains').value = r;
+        document.getElementById('e_comment').value = c;
+        document.getElementById('editModal').style.display = "block";
+    }
+    window.onclick = function(e) { if(e.target.className === 'modal') e.target.style.display = "none"; }
+</script>
+</body>
+</html>
